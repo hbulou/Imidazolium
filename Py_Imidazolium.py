@@ -12,8 +12,6 @@ from PyQt6.QtGui import (QFileSystemModel,QGuiApplication,QPixmap)
 from PyQt6.QtCore import QDir,Qt
 from PyQt6_Imidazolium import Ui_MainWindow
 
-from PIL.ImageQt import ImageQt
-
 from rdkit import Chem
 from rdkit.Chem import AllChem
 from rdkit.Chem.rdmolfiles import MolToXYZFile

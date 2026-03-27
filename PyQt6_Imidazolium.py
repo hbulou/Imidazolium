@@ -131,4 +131,14 @@ class Ui_MainWindow(object):
         self.WD_Btn_xyz_to_smile.setText(_translate("MainWindow", "xyz -> smile"))
         self.WD_Btn_alkyl_redresser.setText(_translate("MainWindow", "Alkyl chain redresser"))
 from PyQt6 import QtWebEngineWidgets
-from moleculeglwidget import MoleculeGLWidget
+from HBPy.Molecule.MoleculeGLWidget.moleculeglwidget import MoleculeGLWidget
+
+
+if __name__ == "__main__":
+    import sys
+    app = QtWidgets.QApplication(sys.argv)
+    MainWindow = QtWidgets.QMainWindow()
+    ui = Ui_MainWindow()
+    ui.setupUi(MainWindow)
+    MainWindow.show()
+    sys.exit(app.exec())
