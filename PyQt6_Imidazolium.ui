@@ -243,7 +243,7 @@ p, li { white-space: pre-wrap; }
      <set>QAbstractItemView::AnyKeyPressed|QAbstractItemView::DoubleClicked|QAbstractItemView::EditKeyPressed|QAbstractItemView::SelectedClicked</set>
     </property>
    </widget>
-   <widget class="QWidget" name="">
+   <widget class="QWidget" name="layoutWidget">
     <property name="geometry">
      <rect>
       <x>880</x>
@@ -282,6 +282,19 @@ p, li { white-space: pre-wrap; }
       </widget>
      </item>
     </layout>
+   </widget>
+   <widget class="QPushButton" name="WD_Btn_molecule_manager">
+    <property name="geometry">
+     <rect>
+      <x>1060</x>
+      <y>440</y>
+      <width>172</width>
+      <height>25</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Molecule manager</string>
+    </property>
    </widget>
   </widget>
   <widget class="QMenuBar" name="menubar">

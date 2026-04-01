@@ -6,9 +6,9 @@ import subprocess
 
 from PyQt6.QtWidgets import (QApplication, QMainWindow,QFileDialog,QInputDialog,
                              QTreeWidgetItem,QHeaderView,QAbstractItemView,
-                             QMenu)
+                             QMenu,QWidget,QStatusBar)
 
-from PyQt6.QtGui import (QFileSystemModel,QGuiApplication,QPixmap)
+from PyQt6.QtGui import (QFileSystemModel,QGuiApplication,QPixmap,QCloseEvent)
 from PyQt6.QtCore import QDir,Qt
 from PyQt6_Imidazolium import Ui_MainWindow
 
@@ -25,6 +25,10 @@ from rdkit.Chem import rdDetermineBonds
 from HBPy.Molecule.Crystal import Crystal
 #from bulou.Crystal import Crystal
 from HBPy.PandasModel.pandasmodel import PandasModel
+
+from HBPy.Molecule.molecule_session import MoleculeSession
+from HBPy.SessionViewer.HBPy_Session_Widgets import Ui_MoleculeManager
+
 import pandas as pd
 
 
@@ -52,6 +56,34 @@ class Config:
     DEFAULT_SCREEN_INDEX = 0  # Écran secondaire si disponible
     #
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Fenêtre secondaire qui contient le MoleculeViewer
+# ─────────────────────────────────────────────────────────────────────────────
+
+class MoleculeManagerWindow(QMainWindow):
+    """
+    Fenêtre externe dédiée au MoleculeViewerWidget.
+    Elle informe la fenêtre principale quand elle est fermée via
+    le callback on_close_callback, afin de resynchroniser le bouton.
+    """
+
+    def __init__(self, on_close_callback, parent=None):
+        super().__init__(parent)
+        #self.setupUi(self)          # ← construit ET affiche tous les widgets
+
+        self.setWindowTitle("Molecule Manager")
+        #self.resize(1200, 750)
+        self.on_close_callback = on_close_callback
+
+        # ── Widget central ────────────────────────────────────────────────
+        self.MoleculeManager = Ui_MoleculeManager()
+
+        self.setStyleSheet("QMainWindow { background-color: #1e2127; }")
+
+    def closeEvent(self, event: QCloseEvent):
+        """Notifie la fenêtre principale que cette fenêtre a été fermée."""
+        self.on_close_callback()
+        super().closeEvent(event)
 
 
 class MainApp(QMainWindow,Ui_MainWindow):
@@ -68,9 +100,16 @@ class MainApp(QMainWindow,Ui_MainWindow):
         self.server = "hpc-login.u-strasbg.fr" # ou "cluster.univ.fr"
         self.login = "bulou"
         self.molecule=None
+        self.session=MoleculeSession()
+
         self.atom_model=None
         
         #self.WD_Py3Dmol = QWebEngineView()
+
+        self.WD_molecule_manager=MoleculeManagerWindow(on_close_callback=self._on_viewer_window_closed,
+                                                       parent=None)
+        self.WD_Btn_molecule_manager.clicked.connect(self._toggle_viewer_window)
+        
         self.WD_Btn_load_model.clicked.connect(lambda: self.load_model())
         self.WD_Btn_save_model.clicked.connect(self.save_model)
         self.WD_Btn_optimize_model.clicked.connect(self.optimize_model)
@@ -89,7 +128,21 @@ class MainApp(QMainWindow,Ui_MainWindow):
         
         # Connecter le signal du clic droit à ta nouvelle fonction
         self.local_tree.customContextMenuRequested.connect(self.ouvrir_menu_local)
-
+    def _toggle_viewer_window(self):
+        """Ouvre la fenêtre si elle est cachée, la ferme sinon."""
+        if self.WD_molecule_manager.isVisible():
+            self.WD_molecule_manager.hide()
+            #self._set_state_closed()
+        else:
+            self.WD_molecule_manager.show()
+            self.WD_molecule_manager.raise_()      # passer au premier plan
+            self.WD_molecule_manager.activateWindow()
+            #self._set_state_open()
+    def _on_viewer_window_closed(self):
+        """Appelé par DatViewerWindow.closeEvent (croix OS)."""
+        self._set_state_closed()
+    def _set_state_closed(self):
+        pass
     def redresser_chaine(self):
         # 1. Demander à l'utilisateur de saisir les indices de la chaîne
         texte_indices, ok = QInputDialog.getText(
@@ -445,6 +498,7 @@ class MainApp(QMainWindow,Ui_MainWindow):
 
         
     def load_model(self,filename=None):
+        # on choisit le fichier *.xyz
         if not filename:
             filename, _ = QFileDialog.getOpenFileName(
                 self,
@@ -457,6 +511,7 @@ class MainApp(QMainWindow,Ui_MainWindow):
         if not filename:
             return  # Sortir si vide
         else:
+            # on regarde s'il y a un fichier out associé
             self.filename=filename
             prefix=self.filename.split(".")[0].split("/")[-1]
             logger.info(f"loading {self.filename} \n prefix={prefix}")
@@ -504,7 +559,7 @@ class MainApp(QMainWindow,Ui_MainWindow):
             logger.info("atom_model existe !")
             self.atom_model=None
 
-            
+
         self.molecule=Crystal()
         self.molecule.load_file(self.filename)
         self.molecule.MassCenter()
@@ -513,6 +568,10 @@ class MainApp(QMainWindow,Ui_MainWindow):
         self.atom_model= PandasModel(pd.DataFrame())
         self.atom_model.setDataFrame(self.molecule.to_df())
 
+        self.session.load(self.filename)
+        for mol in self.session.molecules:
+            logger.info(f"{mol.mol_id} {mol.name} {len(mol.molecule.atoms)}")
+        
         self.WD_AtomList.setSortingEnabled(False)      
         self.WD_AtomList.setModel(self.atom_model)
         self.MoleculeViewer.set_molecule(self.molecule)
